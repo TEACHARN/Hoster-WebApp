@@ -1,0 +1,836 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A lightweight GitHub Pages hosting control portal.">
+  <meta name="theme-color" content="#09090f">
+  <title>HostCore | Static Hosting Portal</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090f;
+      --panel: rgba(255,255,255,.045);
+      --border: rgba(255,255,255,.09);
+      --muted: #9292a6;
+      --accent: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(124,58,237,.15), transparent 40%),
+        radial-gradient(ellipse at 90% 20%, rgba(37,99,235,.10), transparent 38%),
+        var(--bg);
+      color: #f4f4f8;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .muted { color: var(--muted); }
+
+    .field {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0,0,0,.28);
+      color: white;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(167,139,250,.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.06);
+      color: white;
+      cursor: pointer;
+      transition: .2s;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: #8b5cf6;
+      border-color: #8b5cf6;
+      color: white;
+    }
+
+    .btn-primary:hover { background: #7c3aed; }
+
+    .project {
+      transition: .2s;
+      min-width: 0;
+    }
+
+    .project:hover {
+      border-color: rgba(167,139,250,.4);
+      transform: translateY(-3px);
+    }
+
+    .dropzone {
+      border: 1px dashed rgba(167,139,250,.5);
+      border-radius: 16px;
+      background: rgba(139,92,246,.05);
+      transition: .2s;
+    }
+
+    .dropzone.active {
+      border-color: #a78bfa;
+      background: rgba(139,92,246,.15);
+    }
+
+    .icon {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hidden-section { display: none; }
+
+    #qrCanvas img, #qrCanvas canvas {
+      margin: auto;
+      border-radius: 8px;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="max-w-7xl mx-auto px-5 md:px-8 py-6">
+    <nav class="flex justify-between items-center gap-4">
+      <a href="#" class="flex items-center gap-3 no-underline text-white">
+        <div class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-400/30 flex items-center justify-center">
+          <svg class="icon text-violet-300" viewBox="0 0 24 24">
+            <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/>
+            <path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-bold tracking-wide">HOSTCORE</div>
+          <div class="text-xs muted">Static hosting infrastructure</div>
+        </div>
+      </a>
+
+      <div class="flex gap-2 items-center">
+        <span class="hidden sm:inline text-xs muted" id="connectionLabel">
+          Checking repository
+        </span>
+        <button class="btn" id="refreshBtn" title="Refresh directory">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M20 7v5h-5M4 17v-5h5"/>
+            <path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 md:px-8 pb-16">
+
+    <section class="pt-12 md:pt-20 pb-10">
+      <div class="inline-flex items-center gap-2 text-xs text-violet-300 bg-violet-500/10 border border-violet-400/20 px-3 py-2 rounded-full mb-6">
+        <span class="w-2 h-2 rounded-full bg-green-400"></span>
+        GitHub Pages infrastructure
+      </div>
+
+      <h1 class="text-4xl md:text-6xl font-bold tracking-tight leading-tight max-w-3xl">
+        Your websites.<br>
+        <span class="text-violet-300">One hosting hub.</span>
+      </h1>
+
+      <p class="muted mt-5 max-w-xl leading-7">
+        Deploy, discover and manage static websites and web applications
+        directly through your GitHub repository.
+      </p>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mt-9 max-w-2xl">
+        <div class="glass rounded-2xl p-4">
+          <div class="text-2xl font-bold" id="siteCount">0</div>
+          <div class="text-xs muted mt-1">Hosted projects</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-2xl font-bold text-green-400">HTTPS</div>
+          <div class="text-xs muted mt-1">Secure delivery</div>
+        </div>
+        <div class="glass rounded-2xl p-4 col-span-2 md:col-span-1">
+          <div class="text-2xl font-bold">CI/CD</div>
+          <div class="text-xs muted mt-1">Automated publishing</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass rounded-2xl p-4 md:p-5 mb-10">
+      <div class="flex flex-col md:flex-row justify-between gap-4 md:items-center mb-5">
+        <div>
+          <h2 class="text-lg font-bold">Live directory</h2>
+          <p class="text-xs muted mt-1">Projects published in your sites directory</p>
+        </div>
+        <span class="text-xs muted" id="lastUpdated">Not refreshed yet</span>
+      </div>
+
+      <div class="relative">
+        <svg class="icon absolute left-4 top-3.5 muted" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="6.5"/>
+          <path d="m16 16 4 4"/>
+        </svg>
+        <input id="searchInput" class="field pl-11" placeholder="Search websites and applications...">
+      </div>
+
+      <div id="projectGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+        <div class="glass rounded-xl p-5 muted text-sm col-span-full">
+          Loading projects...
+        </div>
+      </div>
+    </section>
+
+    <section class="glass rounded-2xl p-5 md:p-7 mb-10">
+      <div class="flex justify-between items-start gap-4 flex-wrap mb-6">
+        <div>
+          <h2 class="text-xl font-bold">Instant deployer</h2>
+          <p class="text-sm muted mt-2">
+            Upload an entire project folder or publish a single HTML file.
+          </p>
+        </div>
+        <span class="text-xs px-3 py-2 rounded-lg bg-violet-500/10 text-violet-300">
+          GitHub REST API
+        </span>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5 mb-5">
+        <div>
+          <label class="text-xs muted block mb-2">GitHub username</label>
+          <input class="field" id="ownerInput" placeholder="your-username">
+        </div>
+        <div>
+          <label class="text-xs muted block mb-2">Repository name</label>
+          <input class="field" id="repoInput" placeholder="hosting-engine">
+        </div>
+        <div>
+          <label class="text-xs muted block mb-2">Branch</label>
+          <input class="field" id="branchInput" value="main">
+        </div>
+        <div>
+          <label class="text-xs muted block mb-2">GitHub fine-grained PAT</label>
+          <input class="field" id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_...">
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs muted mb-6">
+        <input type="checkbox" id="rememberToken">
+        Persist token in this browser's localStorage (not recommended on shared devices)
+      </label>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <h3 class="font-semibold text-sm mb-3">Upload project folder</h3>
+          <label id="dropzone" class="dropzone min-h-44 p-6 flex flex-col items-center justify-center text-center cursor-pointer">
+            <svg class="icon w-9 h-9 text-violet-300 mb-3" viewBox="0 0 24 24">
+              <path d="M12 16V4m-4 4 4-4 4 4"/>
+              <path d="M4 16v4h16v-4"/>
+            </svg>
+            <span class="font-semibold text-sm">Drag and drop project files</span>
+            <span class="muted text-xs mt-2">Or tap to browse a folder</span>
+            <input type="file" id="folderInput" class="hidden" webkitdirectory multiple>
+          </label>
+          <div id="folderStatus" class="text-xs muted mt-3">No folder selected</div>
+        </div>
+
+        <div>
+          <h3 class="font-semibold text-sm mb-3">Paste HTML</h3>
+          <textarea id="htmlInput" class="field min-h-36 resize-y font-mono text-xs" placeholder="<!DOCTYPE html>&#10;<html>&#10;..."></textarea>
+          <input id="slugInput" class="field mt-3" placeholder="Project slug, e.g. my-website">
+          <button class="btn btn-primary w-full mt-3" id="publishHtmlBtn">
+            Publish HTML
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <button id="uploadFolderBtn" class="btn btn-primary w-full" disabled>
+          Deploy selected folder
+        </button>
+      </div>
+
+      <div class="mt-5 glass rounded-xl p-4">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-semibold">Deployment output</span>
+          <span class="text-xs muted" id="deployState">Idle</span>
+        </div>
+        <div id="deployLog" class="text-xs muted whitespace-pre-wrap break-words" aria-live="polite">
+          Ready for deployment.
+        </div>
+      </div>
+    </section>
+
+    <footer class="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs muted">
+      <span>HOSTCORE · Static hosting portal</span>
+      <span>Powered by GitHub Pages and GitHub Actions</span>
+    </footer>
+  </main>
+
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/80 p-5 flex items-center justify-center">
+    <div class="glass rounded-2xl p-6 max-w-sm w-full text-center">
+      <h3 class="font-bold text-lg mb-4">Project QR code</h3>
+      <div id="qrCanvas" class="bg-white rounded-xl p-4 inline-block min-w-40 min-h-40"></div>
+      <p id="qrUrl" class="text-xs muted break-all mt-4"></p>
+      <button id="closeQr" class="btn w-full mt-5">Close</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  const API = "https://api.github.com";
+  const API_VERSION = "2022-11-28";
+
+  let projects = [];
+  let selectedFiles = [];
+
+  const path = location.pathname.split("/").filter(Boolean);
+  const repoFromPath = path[0] || "";
+  const ownerFromHost = location.hostname.endsWith(".github.io")
+    ? location.hostname.replace(".github.io", "")
+    : "";
+
+  $("ownerInput").value = ownerFromHost;
+  $("repoInput").value = repoFromPath;
+
+  const tokenStored = localStorage.getItem("hostcore_pat");
+  if (tokenStored) {
+    $("tokenInput").value = tokenStored;
+    $("rememberToken").checked = true;
+  }
+
+  function log(message) {
+    $("deployLog").textContent = message;
+  }
+
+  function state(message) {
+    $("deployState").textContent = message;
+  }
+
+  function headers(token) {
+    return {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token,
+      "X-GitHub-Api-Version": API_VERSION
+    };
+  }
+
+  function repoConfig() {
+    const owner = $("ownerInput").value.trim();
+    const repo = $("repoInput").value.trim();
+    const branch = $("branchInput").value.trim() || "main";
+
+    if (!/^[a-zA-Z0-9-]+$/.test(owner) ||
+        !/^[a-zA-Z0-9_.-]+$/.test(repo) ||
+        !/^[a-zA-Z0-9._/-]+$/.test(branch)) {
+      throw new Error("Invalid GitHub owner, repository or branch.");
+    }
+
+    return { owner, repo, branch };
+  }
+
+  function token() {
+    const value = $("tokenInput").value.trim();
+
+    if (!value) throw new Error("Enter your GitHub token.");
+
+    if ($("rememberToken").checked) {
+      localStorage.setItem("hostcore_pat", value);
+    } else {
+      localStorage.removeItem("hostcore_pat");
+    }
+
+    return value;
+  }
+
+  async function api(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...headers(options.token || ""),
+        ...(options.headers || {})
+      }
+    });
+
+    if (!response.ok) {
+      const body = await response.text();
+      throw new Error("GitHub API " + response.status + ": " + body.slice(0, 350));
+    }
+
+    if (response.status === 204) return null;
+    return response.json();
+  }
+
+  function baseUrl() {
+    const { owner, repo } = repoConfig();
+    return `https://${owner}.github.io/${repo}/`;
+  }
+
+  function safeSlug(value) {
+    const slug = value.toLowerCase().trim()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) {
+      throw new Error("Use a valid slug containing letters, numbers and hyphens.");
+    }
+
+    return slug;
+  }
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  function projectCard(project) {
+    const url = project.url;
+
+    return `
+      <article class="project glass rounded-2xl p-5">
+        <div class="flex justify-between gap-3 items-start">
+          <div class="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center">
+            <svg class="icon text-violet-300" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M3 9h18M8 4v5"/>
+            </svg>
+          </div>
+          <span class="text-xs text-green-400">Published</span>
+        </div>
+
+        <h3 class="font-bold mt-4 break-words">${esc(project.name)}</h3>
+        <p class="text-xs muted mt-2 break-all">${esc(project.slug)}</p>
+
+        <div class="flex gap-2 mt-5 flex-wrap">
+          <a class="btn btn-primary flex-1" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+            Preview
+          </a>
+          <button class="btn copyBtn" data-url="${esc(url)}" title="Copy URL">
+            <svg class="icon" viewBox="0 0 24 24">
+              <rect x="8" y="8" width="12" height="12" rx="2"/>
+              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+            </svg>
+          </button>
+          <button class="btn qrBtn" data-url="${esc(url)}" title="QR code">
+            <svg class="icon" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+              <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>
+            </svg>
+          </button>
+        </div>
+      </article>`;
+  }
+
+  function render() {
+    const query = $("searchInput").value.toLowerCase().trim();
+    const filtered = projects.filter(p =>
+      (p.name + " " + p.slug).toLowerCase().includes(query)
+    );
+
+    $("siteCount").textContent = projects.length;
+
+    $("projectGrid").innerHTML = filtered.length
+      ? filtered.map(projectCard).join("")
+      : `<div class="glass rounded-xl p-8 text-center col-span-full">
+           <p class="font-semibold">No projects found</p>
+           <p class="text-xs muted mt-2">Deploy a project or change your search.</p>
+         </div>`;
+  }
+
+  async function loadProjects() {
+    $("connectionLabel").textContent = "Connecting...";
+    $("projectGrid").innerHTML =
+      '<div class="glass rounded-xl p-5 muted text-sm col-span-full">Loading directory...</div>';
+
+    try {
+      const { owner, repo } = repoConfig();
+      const base = `https://${owner}.github.io/${repo}/`;
+      const manifestUrl = base + "manifest.json?v=" + Date.now();
+
+      let manifest = [];
+
+      const response = await fetch(manifestUrl, { cache: "no-store" });
+
+      if (response.ok) {
+        const data = await response.json();
+        manifest = Array.isArray(data.sites) ? data.sites : [];
+      } else {
+        const listing = await fetch(
+          `${API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/sites`,
+          { headers: { Accept: "application/vnd.github+json" } }
+        );
+
+        if (listing.ok) {
+          const entries = await listing.json();
+          manifest = entries
+            .filter(item => item.type === "dir")
+            .map(item => ({
+              slug: item.name,
+              name: item.name
+            }));
+        } else if (listing.status !== 404) {
+          throw new Error("Unable to read repository directory.");
+        }
+      }
+
+      projects = manifest
+        .filter(p => /^[a-z0-9][a-z0-9-]*$/.test(p.slug))
+        .map(p => ({
+          slug: p.slug,
+          name: p.name || p.slug,
+          url: base + "sites/" + encodeURIComponent(p.slug) + "/"
+        }));
+
+      render();
+
+      $("connectionLabel").textContent = "Repository connected";
+      $("lastUpdated").textContent =
+        "Updated " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+      projects = [];
+      render();
+      $("connectionLabel").textContent = "Configuration needed";
+      $("projectGrid").innerHTML = `
+        <div class="glass rounded-xl p-6 text-sm col-span-full">
+          <p class="font-semibold">Directory unavailable</p>
+          <p class="muted mt-2">${esc(error.message)}</p>
+          <p class="muted mt-2">Check the repository name and ensure GitHub Pages has deployed.</p>
+        </div>`;
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+  }
+
+  function showQR(url) {
+    $("qrCanvas").innerHTML = "";
+
+    if (typeof QRCode === "undefined") {
+      alert("QR library could not load. Check your internet connection.");
+      return;
+    }
+
+    new QRCode($("qrCanvas"), {
+      text: url,
+      width: 180,
+      height: 180,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    $("qrUrl").textContent = url;
+    $("qrModal").classList.remove("hidden");
+    $("qrModal").classList.add("flex");
+  }
+
+  $("projectGrid").addEventListener("click", async event => {
+    const copy = event.target.closest(".copyBtn");
+    const qr = event.target.closest(".qrBtn");
+
+    if (copy) {
+      await copyText(copy.dataset.url);
+      copy.textContent = "Copied";
+    }
+
+    if (qr) showQR(qr.dataset.url);
+  });
+
+  $("closeQr").addEventListener("click", () => {
+    $("qrModal").classList.add("hidden");
+    $("qrModal").classList.remove("flex");
+  });
+
+  $("refreshBtn").addEventListener("click", loadProjects);
+  $("searchInput").addEventListener("input", render);
+
+  $("folderInput").addEventListener("change", event => {
+    selectedFiles = Array.from(event.target.files);
+    $("folderStatus").textContent =
+      selectedFiles.length + " files selected";
+
+    $("uploadFolderBtn").disabled = selectedFiles.length === 0;
+  });
+
+  const dropzone = $("dropzone");
+
+  ["dragenter", "dragover"].forEach(type => {
+    dropzone.addEventListener(type, event => {
+      event.preventDefault();
+      dropzone.classList.add("active");
+    });
+  });
+
+  ["dragleave", "drop"].forEach(type => {
+    dropzone.addEventListener(type, event => {
+      event.preventDefault();
+      dropzone.classList.remove("active");
+    });
+  });
+
+  dropzone.addEventListener("drop", event => {
+    selectedFiles = Array.from(event.dataTransfer.files);
+    $("folderStatus").textContent =
+      selectedFiles.length + " files selected";
+
+    $("uploadFolderBtn").disabled = selectedFiles.length === 0;
+  });
+
+  function normalizeFiles(files, slug) {
+    if (!files.length) throw new Error("No files selected.");
+
+    const paths = files.map(file => {
+      const raw = file.webkitRelativePath || file.name;
+      const parts = raw.split("/").filter(Boolean);
+
+      if (parts.length > 1) parts.shift();
+
+      const relative = parts.join("/");
+
+      if (!relative || relative.startsWith(".git/") ||
+          relative.includes("..") || relative.startsWith("/")) {
+        throw new Error("Invalid file path: " + raw);
+      }
+
+      return {
+        file,
+        path: `sites/${slug}/${relative}`
+      };
+    });
+
+    const names = new Set();
+
+    for (const item of paths) {
+      if (names.has(item.path)) {
+        throw new Error("Duplicate file path: " + item.path);
+      }
+      names.add(item.path);
+    }
+
+    if (!paths.some(p => p.path === `sites/${slug}/index.html`)) {
+      throw new Error("Project must contain a root index.html.");
+    }
+
+    return paths;
+  }
+
+  function readBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const result = String(reader.result);
+        resolve(result.slice(result.indexOf(",") + 1));
+      };
+
+      reader.onerror = () => reject(new Error("Could not read " + file.name));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function commitFiles(files, slug) {
+    const { owner, repo, branch } = repoConfig();
+    const accessToken = token();
+
+    const prefix = `${API}/repos/${owner}/${repo}`;
+    const authHeaders = headers(accessToken);
+
+    log("Checking repository and branch...");
+    state("Preparing");
+
+    const ref = await api(
+      `${prefix}/git/ref/heads/${branch.split("/").map(encodeURIComponent).join("/")}`,
+      { headers: authHeaders }
+    );
+
+    const parent = await api(
+      `${prefix}/git/commits/${ref.object.sha}`,
+      { headers: authHeaders }
+    );
+
+    const normalized = normalizeFiles(files, slug);
+
+    const total = normalized.length;
+    if (total > 150) {
+      throw new Error("This browser deployer limits one batch to 150 files. Split larger projects.");
+    }
+
+    let completed = 0;
+
+    const blobs = await Promise.all(normalized.map(async item => {
+      const content = await readBase64(item.file);
+
+      const blob = await api(`${prefix}/git/blobs`, {
+        method: "POST",
+        token: accessToken,
+        headers: authHeaders,
+        body: JSON.stringify({
+          content,
+          encoding: "base64"
+        })
+      });
+
+      completed++;
+      log(`Uploading blobs: ${completed}/${total}`);
+      return {
+        path: item.path,
+        mode: "100644",
+        type: "blob",
+        sha: blob.sha
+      };
+    }));
+
+    log("Creating Git tree...");
+
+    const tree = await api(`${prefix}/git/trees`, {
+      method: "POST",
+      token: accessToken,
+      headers: authHeaders,
+      body: JSON.stringify({
+        base_tree: parent.tree.sha,
+        tree: blobs
+      })
+    });
+
+    log("Creating commit...");
+
+    const commit = await api(`${prefix}/git/commits`, {
+      method: "POST",
+      token: accessToken,
+      headers: authHeaders,
+      body: JSON.stringify({
+        message: `Deploy site: ${slug}`,
+        tree: tree.sha,
+        parents: [parent.sha]
+      })
+    });
+
+    log("Updating branch reference...");
+
+    await api(`${prefix}/git/refs/heads/${branch.split("/").map(encodeURIComponent).join("/")}`, {
+      method: "PATCH",
+      token: accessToken,
+      headers: authHeaders,
+      body: JSON.stringify({
+        sha: commit.sha,
+        force: false
+      })
+    });
+
+    state("Committed");
+    log(
+      `Commit successful.\nFiles: ${total}\nProject: ${slug}\n` +
+      `URL: ${baseUrl()}sites/${slug}/\n\n` +
+      "GitHub Actions will now build and deploy the project."
+    );
+  }
+
+  $("uploadFolderBtn").addEventListener("click", async () => {
+    try {
+      const first = selectedFiles[0];
+      const firstPath = first.webkitRelativePath || first.name;
+      const firstSlug = firstPath.split("/")[0];
+      const slug = safeSlug(firstSlug);
+
+      $("uploadFolderBtn").disabled = true;
+      await commitFiles(selectedFiles, slug);
+      await loadProjects();
+
+    } catch (error) {
+      state("Failed");
+      log(error.message);
+    } finally {
+      $("uploadFolderBtn").disabled = selectedFiles.length === 0;
+    }
+  });
+
+  $("publishHtmlBtn").addEventListener("click", async () => {
+    try {
+      const html = $("htmlInput").value.trim();
+      const slug = safeSlug($("slugInput").value);
+
+      if (!html) throw new Error("Paste HTML first.");
+
+      const file = new File([html], "index.html", {
+        type: "text/html"
+      });
+
+      $("publishHtmlBtn").disabled = true;
+      await commitFiles([file], slug);
+      await loadProjects();
+
+    } catch (error) {
+      state("Failed");
+      log(error.message);
+    } finally {
+      $("publishHtmlBtn").disabled = false;
+    }
+  });
+
+  loadProjects();
+})();
+</script>
+</body>
+</html>
